@@ -5,6 +5,10 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbEndpoint
 import android.hardware.usb.UsbInterface
+import android.hardware.usb.UsbRequest
+import android.os.Build
+import java.nio.ByteBuffer
+import java.util.concurrent.TimeoutException
 
 /** Modem status lines reported back through Web Serial's `getSignals()`. */
 data class ModemSignals(
@@ -91,12 +95,55 @@ abstract class BaseSerialDriver(
         }
     }
 
+    /*
+     * Reads go through one queued UsbRequest rather than bulkTransfer with a
+     * timeout. A bulkTransfer that times out while a packet is arriving can
+     * drop that packet, so a device sending steadily loses data every so often
+     * (whole lines, for a device that sends one line per packet). A queued
+     * request survives the timeout: the next read waits on the same request,
+     * so nothing that arrives is discarded. requestWait(timeout) needs API 26;
+     * older devices keep the bulkTransfer path.
+     */
+    private var readRequest: UsbRequest? = null
+    private var readBuffer: ByteBuffer? = null
+    private var readQueued = false
+
     override fun read(buffer: ByteArray, timeoutMillis: Int): Int {
         val endpoint = readEndpoint ?: throw SerialDriverException("Port is not open")
-        val count = connection.bulkTransfer(endpoint, buffer, buffer.size, timeoutMillis)
-        // A negative result is a timeout as often as it is a failure, and the
-        // reader loop must not treat an idle link as a disconnect.
-        return if (count > 0) count else 0
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            val count = connection.bulkTransfer(endpoint, buffer, buffer.size, timeoutMillis)
+            // A negative result is a timeout as often as it is a failure, and the
+            // reader loop must not treat an idle link as a disconnect.
+            return if (count > 0) count else 0
+        }
+
+        val request = readRequest ?: UsbRequest().also {
+            if (!it.initialize(connection, endpoint)) {
+                throw SerialDriverException("Could not set up a read request for $name")
+            }
+            readRequest = it
+        }
+        val bytes = readBuffer ?: ByteBuffer.allocate(buffer.size).also { readBuffer = it }
+        if (!readQueued) {
+            bytes.clear()
+            if (!request.queue(bytes)) throw SerialDriverException("Could not queue a read for $name")
+            readQueued = true
+        }
+
+        val completed = try {
+            connection.requestWait(timeoutMillis.toLong())
+        } catch (e: TimeoutException) {
+            return 0 // still queued: the next call picks up whatever arrives
+        } ?: throw SerialDriverException("Read failed on $name")
+        if (completed !== request) return 0
+        readQueued = false
+
+        // The request fills the buffer from position 0 and leaves position at
+        // the number of bytes received.
+        val count = minOf(bytes.position(), buffer.size)
+        bytes.flip()
+        bytes.get(buffer, 0, count)
+        return count
     }
 
     override fun write(data: ByteArray, timeoutMillis: Int): Int {
@@ -124,6 +171,13 @@ abstract class BaseSerialDriver(
     }
 
     override fun close() {
+        readRequest?.let {
+            runCatching { it.cancel() }
+            runCatching { it.close() }
+        }
+        readRequest = null
+        readBuffer = null
+        readQueued = false
         claimed.forEach {
             runCatching { connection.releaseInterface(it) }
         }
