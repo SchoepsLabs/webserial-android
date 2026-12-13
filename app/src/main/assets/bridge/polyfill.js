@@ -224,6 +224,11 @@
         }
 
         get readable() {
+            // A cancelled stream can remain locked to its old reader. Start a
+            // new input stream on demand, leaving the open port and writer alone.
+            if (this._open && !this._readable) {
+                this._installReadable();
+            }
             return this._readable;
         }
 
@@ -251,19 +256,23 @@
         }
 
         _installStreams() {
+            this._installReadable();
+            this._writable = new global.WritableStream({
+                write: (chunk) => rpc("serial.write", { handle: this._handle, data: encodeBase64(chunk) }),
+            });
+        }
+
+        _installReadable() {
             this._readable = new global.ReadableStream({
                 start: (controller) => {
                     this._readController = controller;
                 },
                 cancel: () => {
                     this._readController = null;
+                    this._readable = null;
                     // Best effort: by now the port may already be gone.
                     return rpc("serial.flush", { handle: this._handle }).catch(() => {});
                 },
-            });
-
-            this._writable = new global.WritableStream({
-                write: (chunk) => rpc("serial.write", { handle: this._handle, data: encodeBase64(chunk) }),
             });
         }
 

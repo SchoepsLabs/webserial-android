@@ -308,3 +308,46 @@ test("calls made before the bridge object exists are queued, not lost", async ()
     const ports = await pending;
     assert.equal(ports.length, 1);
 });
+
+test("NeonPlug can clear input and acquire a fresh reader without releasing the cancelled lock", async () => {
+    const harness = serialHarness();
+    const [port] = await harness.navigator.serial.getPorts();
+    await port.open({ baudRate: 115200 });
+    const writer = port.writable.getWriter();
+    const emit = data => harness.emit({ event: "serial.data", handle: "serial_1", data: btoa(data) });
+    for (let i = 0; i < 2; i++) {
+        const old = port.readable;
+        const reader = old.getReader();
+        emit("stale");
+        await reader.cancel();
+        assert.equal(port.readable.locked, false);
+        assert.notEqual(port.readable, old);
+        assert.equal(port.writable.locked, true);
+        const fresh = port.readable.getReader();
+        emit("OK");
+        const result = await fresh.read();
+        assert.equal(result.done, false);
+        assert.deepEqual([...result.value], [79, 75]);
+        fresh.releaseLock();
+    }
+    writer.releaseLock();
+    await port.close();
+    assert.equal(port.readable, null);
+});
+
+test("releaseLock alone keeps buffered bytes and close during cancellation stays closed", async () => {
+    const harness = serialHarness();
+    const [port] = await harness.navigator.serial.getPorts();
+    await port.open({ baudRate: 9600 });
+    const stream = port.readable;
+    const reader = stream.getReader();
+    harness.emit({ event: "serial.data", handle: "serial_1", data: btoa("A") });
+    reader.releaseLock();
+    assert.equal(port.readable, stream);
+    const next = port.readable.getReader();
+    assert.deepEqual([...(await next.read()).value], [65]);
+    const pending = next.read();
+    await Promise.all([next.cancel(), port.close()]);
+    assert.equal((await pending).done, true);
+    assert.equal(port.readable, null);
+});
