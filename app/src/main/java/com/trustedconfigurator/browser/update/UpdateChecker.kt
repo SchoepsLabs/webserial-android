@@ -22,8 +22,8 @@ data class AvailableUpdate(
  */
 object UpdateChecker {
 
-    const val RELEASES_API = "https://api.github.com/repos/SchoepsLabs/webserial-android/releases/latest"
-    const val RELEASES_PAGE = "https://github.com/SchoepsLabs/webserial-android/releases/latest"
+    const val RELEASES_API = "https://api.github.com/repos/SchoepsLabs/UplinkArke/releases/latest"
+    const val RELEASES_PAGE = "https://github.com/SchoepsLabs/UplinkArke/releases/latest"
 
     /**
      * Compares dotted numeric versions, ignoring a leading "v".
@@ -119,7 +119,7 @@ object UpdateChecker {
             connectTimeout = 10_000
             readTimeout = 10_000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "webserial-android")
+            setRequestProperty("User-Agent", "UplinkArke")
         }
         try {
             if (connection.responseCode == 200) {

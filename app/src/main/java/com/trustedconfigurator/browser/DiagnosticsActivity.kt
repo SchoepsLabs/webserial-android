@@ -38,6 +38,9 @@ class DiagnosticsActivity : AppCompatActivity() {
         binding = ActivityDiagnosticsBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
+        supportActionBar?.setLogo(R.drawable.ic_uplinkarke)
+        supportActionBar?.setDisplayUseLogoEnabled(true)
+        supportActionBar?.setDisplayShowHomeEnabled(true)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         grants = GrantStore(SharedPreferencesGrantPersistence(this))
