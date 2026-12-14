@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "TrustedConfiguratorBrowser"
+rootProject.name = "UplinkArke"
 include(":app")

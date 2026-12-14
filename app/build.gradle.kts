@@ -20,7 +20,7 @@ android {
         applicationId = "com.trustedconfigurator.browser"
         minSdk = 24
         targetSdk = 34
-        versionCode = 10
+        versionCode = 11
         versionName = "1.9"
     }
 
@@ -48,20 +48,18 @@ android {
             // A debug build installs alongside the real one, and until now both
             // were called the same thing — two identical icons with no way
             // to tell which is which.
-            resValue("string", "app_name", "WebSerial USB (debug)")
+            resValue("string", "app_name", "UplinkArke (debug)")
         }
         create("beta") {
             applicationIdSuffix = ".beta"
-            versionNameSuffix = "-beta.1"
+            versionNameSuffix = "-beta.2"
             isDebuggable = false
             isMinifyEnabled = false
-            resValue("string", "app_name", "WebSerial USB Beta")
+            resValue("string", "app_name", "UplinkArke Beta")
             matchingFallbacks += listOf("release")
         }
         release {
-            // "USB" rather than "Browser": the launcher searches the label, and USB is
-            // the word someone types when looking for this.
-            resValue("string", "app_name", "WebSerial USB")
+            resValue("string", "app_name", "UplinkArke")
             // Left off deliberately: the bridge is reached reflectively by
             // WebView through WebMessageListener, and a mis-shrunk build would
             // fail only at runtime, on a stranger's phone.

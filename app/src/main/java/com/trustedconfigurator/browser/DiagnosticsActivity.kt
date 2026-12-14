@@ -48,6 +48,9 @@ class DiagnosticsActivity : AppCompatActivity() {
         binding = ActivityDiagnosticsBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
+        supportActionBar?.setLogo(R.drawable.ic_uplinkarke)
+        supportActionBar?.setDisplayUseLogoEnabled(true)
+        supportActionBar?.setDisplayShowHomeEnabled(true)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         grants = GrantStore(SharedPreferencesGrantPersistence(this))
@@ -112,7 +115,7 @@ class DiagnosticsActivity : AppCompatActivity() {
 
     // Only report allowlisted fields. No serial numbers, paths, URLs, logs or payloads.
     private fun checkUsb(): String = buildString {
-        appendLine("WebSerial USB ${BuildConfig.VERSION_NAME} / Android ${Build.VERSION.RELEASE}")
+        appendLine("UplinkArke ${BuildConfig.VERSION_NAME} / Android ${Build.VERSION.RELEASE}")
         val manager = getSystemService(UsbManager::class.java)
         val devices = manager.deviceList.values
         if (devices.isEmpty()) appendLine("No USB device detected. Check the OTG adapter and data cable.")

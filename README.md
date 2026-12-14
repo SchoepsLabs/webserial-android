@@ -1,12 +1,18 @@
-# WebSerial USB
+<p align="center">
+  <img src="logo.png" width="300" alt="UplinkArke cyan wing with a lightning bolt and USB plug">
+</p>
 
-[![build](https://github.com/SchoepsLabs/webserial-android/actions/workflows/ci.yml/badge.svg)](https://github.com/SchoepsLabs/webserial-android/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/SchoepsLabs/webserial-android)](https://github.com/SchoepsLabs/webserial-android/releases/latest)
+# UplinkArke · Web Serial and WebUSB for Android
+
+[![build](https://github.com/SchoepsLabs/UplinkArke/actions/workflows/ci.yml/badge.svg)](https://github.com/SchoepsLabs/UplinkArke/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/SchoepsLabs/UplinkArke)](https://github.com/SchoepsLabs/UplinkArke/releases/latest)
 [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-**Web Serial and WebUSB for Android** connects trusted web apps to USB hardware from your phone. Use it at the field with FPV flight controllers, or help test serial consoles, Arduino, ESP32 and amateur radio tools at your workbench.
+**UplinkArke is the new name for WebSerial USB.** Connect your Android phone to USB hardware from trusted web apps. Use FPV configurators in the field or try a serial console with an Arduino or ESP32 at the bench.
 
-[Stable download](../../releases/latest) · [Try 1.9 beta](../../releases/tag/v1.9-beta.1) · [Device compatibility and test reports](docs/compatibility.md)
+[Download stable v1.8 (WebSerial USB)](https://github.com/SchoepsLabs/UplinkArke/releases/latest) · [Try UplinkArke 1.9 beta 2](https://github.com/SchoepsLabs/UplinkArke/releases/tag/v1.9-beta.2) · [Compatibility and testing](docs/compatibility.md)
+
+UplinkArke Beta installs alongside stable. If you installed WebSerial USB Beta 1, install Beta 2 over it to keep your sites and permissions.
 
 The Android **WebView** has neither **Web Serial** nor **WebUSB**. This is a
 browser that implements both on top of the Android USB Host API and hands them
@@ -82,7 +88,7 @@ There was never a touch equivalent, and on a phone touch is all there is.
 
 ## Install
 
-Grab the APK from [Releases](../../releases) and open it on your phone. Android
+Grab the stable APK from [Releases](https://github.com/SchoepsLabs/UplinkArke/releases/latest) and open it on your phone. Android
 will ask you to allow installing from unknown sources.
 
 Requires **Android 7.0+**, a phone with **USB host** support, and an OTG cable or
@@ -123,7 +129,7 @@ version to the next. Stable releases use this certificate:
 SHA-256  98:BA:F6:B1:AF:BB:09:69:CA:EB:48:8E:D5:E5:B1:32:7E:7F:7B:8E:52:4C:85:33:04:77:F2:23:D0:46:D1:47
 ```
 
-The separate **WebSerial USB Beta** package (`com.trustedconfigurator.browser.beta`) uses its own certificate with SHA-256 `f7382bc8656759ec18ce4c26184c887beb5d3765217bd831cc3d07a8cd3e59e9`.
+The separate **UplinkArke Beta** package (`com.trustedconfigurator.browser.beta`) uses its own certificate with SHA-256 `f7382bc8656759ec18ce4c26184c887beb5d3765217bd831cc3d07a8cd3e59e9`.
 
 Use `apksigner verify --print-certs -v <apk>` to check the certificate for your chosen package.
 Android enforces the same rule: an update signed with a different key cannot
@@ -228,7 +234,7 @@ swapped and put the carry bit in the wrong field.
 
 ## Build
 
-For the test channel, run `./gradlew testBetaUnitTest assembleBeta lintBeta`. This builds an unsigned beta APK. Official test builds use a separate signing key.
+For the test channel, check out `v1.9-beta.2` and run `./gradlew testBetaUnitTest assembleBeta lintBeta`. This builds an unsigned beta APK. Official test builds use a separate signing key.
 
 ```bash
 ./gradlew assembleDebug          # app/build/outputs/apk/debug/
@@ -677,5 +683,5 @@ Two bugs only real hardware exposed, both fixed:
   physical adapter — the FTDI baud divisor and per-packet status-byte stripping are the
   most likely places for a first bug.
 - A USB device already claimed by another app that holds a persistent "open by default"
-  grant will be handed to that app on attach. Choose **WebSerial USB** in the
+  grant will be handed to that app on attach. Choose **UplinkArke Beta** (or **WebSerial USB** on v1.8) in the
   system chooser if more than one app claims the board.
