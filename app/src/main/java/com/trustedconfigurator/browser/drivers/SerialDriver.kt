@@ -161,11 +161,10 @@ abstract class BaseSerialDriver(
                 data.copyOfRange(offset, offset + length)
             }
             val written = connection.bulkTransfer(endpoint, chunk, length, timeoutMillis)
-            if (written < 0) {
+            if (written <= 0) {
                 throw SerialDriverException("Bulk write failed after $offset of ${data.size} bytes")
             }
             offset += written
-            if (written == 0) break
         }
         return offset
     }
@@ -201,6 +200,7 @@ abstract class BaseSerialDriver(
 }
 
 object SerialDriverFactory {
+    fun isProlific(vid: Int, pid: Int) = vid == 0x067B && pid == 0x2303
 
     private const val VID_FTDI = 0x0403
     private const val VID_SILABS = 0x10C4
@@ -212,17 +212,19 @@ object SerialDriverFactory {
      * can be identified from the descriptors alone.
      */
     fun create(device: UsbDevice, connection: UsbDeviceConnection): SerialDriver =
-        when (device.vendorId) {
-            VID_FTDI -> FtdiDriver(device, connection)
-            VID_SILABS -> Cp210xDriver(device, connection)
-            VID_WCH -> Ch34xDriver(device, connection)
+        when {
+            isProlific(device.vendorId, device.productId) -> Pl2303Driver(device, connection)
+            device.vendorId == VID_FTDI -> FtdiDriver(device, connection)
+            device.vendorId == VID_SILABS -> Cp210xDriver(device, connection)
+            device.vendorId == VID_WCH -> Ch34xDriver(device, connection)
             else -> CdcAcmDriver(device, connection)
         }
 
-    fun driverNameFor(device: UsbDevice): String = when (device.vendorId) {
-        VID_FTDI -> "FTDI"
-        VID_SILABS -> "CP210x"
-        VID_WCH -> "CH34x"
+    fun driverNameFor(device: UsbDevice): String = when {
+        isProlific(device.vendorId, device.productId) -> "PL2303"
+        device.vendorId == VID_FTDI -> "FTDI"
+        device.vendorId == VID_SILABS -> "CP210x"
+        device.vendorId == VID_WCH -> "CH34x"
         else -> "CDC-ACM"
     }
 }

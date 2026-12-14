@@ -271,27 +271,39 @@ class ConfiguratorBridge(
             ?: throw BridgeException(BridgeErrorName.NETWORK, "Could not open ${hub.describe(device)}")
 
         val session = SerialSession(handle, origin, device, connection)
+        val token = args.optLong("session")
+        if (serialSessions.putIfAbsent(key, session) != null) {
+            connection.close()
+            throw BridgeException(BridgeErrorName.INVALID_STATE, "The port is already open")
+        }
         try {
             session.open(
                 baudRate = args.optInt("baudRate", 115200),
                 dataBits = args.optInt("dataBits", 8),
                 stopBits = args.optInt("stopBits", 1),
                 parity = args.optString("parity", "none"),
+                onError = {
+                    if (serialSessions.remove(key, session)) {
+                        session.close()
+                        postEvent(origin, Protocol.event(Protocol.Event.SERIAL_ERROR,
+                            mapOf("handle" to handle, "session" to token)))
+                    }
+                },
             ) { chunk ->
                 postEvent(
                     origin,
                     Protocol.event(
                         Protocol.Event.SERIAL_DATA,
-                        mapOf("handle" to handle, "data" to Base64Codec.encode(chunk)),
+                        mapOf("handle" to handle, "session" to token, "data" to Base64Codec.encode(chunk)),
                     ),
                 )
             }
         } catch (e: Exception) {
-            runCatching { session.close() }
+            if (serialSessions.remove(key, session)) runCatching { session.close() }
             throw BridgeException(BridgeErrorName.NETWORK, e.message ?: "Could not open the serial port")
         }
 
-        serialSessions[key] = session
+        if (serialSessions[key] !== session) throw BridgeException(BridgeErrorName.NETWORK, "Serial session ended during open")
         return JSONObject().put("driver", session.driverName)
     }
 

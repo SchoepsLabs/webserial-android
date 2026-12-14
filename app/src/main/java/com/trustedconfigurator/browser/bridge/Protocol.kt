@@ -66,6 +66,7 @@ object Protocol {
     }
 
     object Event {
+        const val SERIAL_ERROR = "serial.error"
         const val SERIAL_DATA = "serial.data"
         const val SERIAL_CONNECT = "serial.connect"
         const val SERIAL_DISCONNECT = "serial.disconnect"

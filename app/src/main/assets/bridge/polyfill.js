@@ -202,6 +202,7 @@
 
     const portsByHandle = new Map();
 
+    let nextSession = 0;
     class SerialPortImpl extends EventTarget {
         constructor(descriptor) {
             super();
@@ -224,12 +225,7 @@
         }
 
         get readable() {
-            // A cancelled stream can remain locked to its old reader. Start a
-            // new input stream on demand, leaving the open port and writer alone.
-            if (this._open && !this._readable) {
-                this._installReadable();
-            }
-            return this._readable;
+            return this._open ? this._readable : null;
         }
 
         get writable() {
@@ -238,10 +234,15 @@
 
         open(options) {
             const opts = options || {};
-            if (this._open) {
+            if (this._open || this._opening) {
                 return Promise.reject(domError("InvalidStateError", "The port is already open"));
             }
+            this._opening = true;
+            this._session = ++nextSession;
+            this._readFailure = null;
+            this._installReadable();
             return rpc("serial.open", {
+                session: this._session,
                 handle: this._handle,
                 baudRate: opts.baudRate === undefined ? 115200 : opts.baudRate,
                 dataBits: opts.dataBits === undefined ? 8 : opts.dataBits,
@@ -250,15 +251,22 @@
                 bufferSize: opts.bufferSize === undefined ? 65536 : opts.bufferSize,
                 flowControl: opts.flowControl || "none",
             }).then(() => {
+                if (this._readFailure) throw this._readFailure;
                 this._open = true;
-                this._installStreams();
-            });
+                this._installWritable();
+            }).catch(error => {
+                this._teardownStreams(error);
+                throw error;
+            }).finally(() => { this._opening = false; });
         }
 
-        _installStreams() {
-            this._installReadable();
+        _installWritable() {
+            const session = this._session;
             this._writable = new global.WritableStream({
-                write: (chunk) => rpc("serial.write", { handle: this._handle, data: encodeBase64(chunk) }),
+                write: (chunk) => {
+                    if (!this._open || this._session !== session) throw domError("InvalidStateError", "Port closed");
+                    return rpc("serial.write", { handle: this._handle, data: encodeBase64(chunk) });
+                },
             });
         }
 
@@ -268,8 +276,8 @@
                     this._readController = controller;
                 },
                 cancel: () => {
-                    this._readController = null;
-                    this._readable = null;
+                    // Queue new arrivals immediately, even before getReader().
+                    if (this._open || this._opening) this._installReadable();
                     // Best effort: by now the port may already be gone.
                     return rpc("serial.flush", { handle: this._handle }).catch(() => {});
                 },
@@ -431,9 +439,17 @@
 
     onBridgeEvent("serial.data", (message) => {
         const port = portsByHandle.get(message.handle);
-        if (port) {
+        if (port && (message.session === undefined || message.session === port._session)) {
             port._pushData(decodeBase64(message.data));
         }
+    });
+
+    onBridgeEvent("serial.error", (message) => {
+        const port = portsByHandle.get(message.handle);
+        if (!port || port._session !== message.session) return;
+        port._readFailure = domError("NetworkError", "USB read failed. Reconnect the device and reopen the port.");
+        port._open = false;
+        port._teardownStreams(port._readFailure);
     });
 
     onBridgeEvent("serial.connect", (message) => {
@@ -445,6 +461,7 @@
         if (!port) {
             return;
         }
+        port._readFailure = domError("NetworkError", "USB device disconnected");
         port._open = false;
         port._teardownStreams(null);
         portsByHandle.delete(message.port.handle);

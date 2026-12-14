@@ -53,6 +53,19 @@
             android:orientation="vertical"
             android:padding="12dp">
 
+            <Button
+                android:id="@+id/checkConnection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/check_connection" />
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/workers"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/experimental_workers" />
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

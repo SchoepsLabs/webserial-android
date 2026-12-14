@@ -12,7 +12,6 @@
     <string name="menu_desktop">Desktop site</string>
     <string name="menu_full_screen">Full screen</string>
     <string name="menu_diagnostics">USB diagnostics</string>
-    <string name="menu_share">Open in system browser</string>
 
     <string name="refresh">Refresh</string>
     <string name="clear_log">Clear log</string>
@@ -22,7 +21,10 @@
     <string name="section_grants">Per-origin authorisations</string>
     <string name="no_devices">No USB devices attached.</string>
     <string name="unnamed_device">Unnamed USB device</string>
-    <string name="log_count">Transfer log (%1$d entries, newest first)</string>
+    <plurals name="log_count">
+        <item quantity="one">Transfer log (%1$d entry, newest first)</item>
+        <item quantity="other">Transfer log (%1$d entries, newest first)</item>
+    </plurals>
 
     <string name="picker_title">%1$s\nRequested by %2$s</string>
     <string name="dfu_detected">DFU mode detected: %1$s (%2$s)</string>
@@ -30,7 +32,6 @@
     <string name="bad_address">That does not look like a web address.</string>
 
     <string name="usb_enabled_for">USB enabled for %1$s</string>
-    <string name="usb_disabled_for">USB disabled for %1$s</string>
     <string name="usb_on_summary">This site can use USB</string>
     <string name="usb_off_summary">This site cannot use USB</string>
 
@@ -40,12 +41,10 @@
 
     <string name="add_site">Add this site</string>
     <string name="remove_site">Remove</string>
-    <string name="built_in_site">Built in</string>
     <string name="sites_hint">Every site here can use USB. A page can only ask — nothing is reachable until you pick a device and Android allows it. Switch a site off to stop it asking at all.</string>
 
     <string name="download_started">Downloading %1$s</string>
     <string name="download_failed">Could not download %1$s</string>
-    <string name="saved_file">Saved %1$s</string>
 
     <string name="menu_check_updates">Check for updates</string>
     <string name="update_title">Version %1$s is available</string>
@@ -55,7 +54,6 @@ The websites this app loads are always current; the app itself is not. Update to
     <string name="update_download">Open release page</string>
     <string name="update_later">Later</string>
     <string name="update_none">You are on the latest version (%1$s)</string>
-    <string name="update_failed">Could not reach GitHub to check for updates</string>
     <string name="update_check_toggle">Check for updates automatically</string>
     <string name="update_auto_on">Update checks on — the app asks GitHub once a day</string>
     <string name="update_auto_off">Update checks off — the app no longer asks GitHub about new versions</string>
@@ -85,8 +83,15 @@ You can switch it back on here at any time.</string>
     <string name="offline_toggle">Keep sites available offline</string>
     <string name="offline_on">Preloading the configurators over Wi-Fi</string>
     <string name="offline_off">Offline preload off. Sites still cache themselves once you open them.</string>
-    <string name="offline_done">%1$d sites ready to use without a connection</string>
+    <plurals name="offline_done">
+        <item quantity="one">%1$d site ready to use without a connection</item>
+        <item quantity="other">%1$d sites ready to use without a connection</item>
+    </plurals>
 
     <string name="unsupported_webview_title">This WebView cannot host the USB bridge</string>
     <string name="unsupported_webview_message">Android System WebView is missing: %1$s.\n\nUpdate Android System WebView (or Chrome) from the Play Store, then reopen this app. Pages will still load, but USB devices will not be available.</string>
+    <string name="check_connection">Check USB and preview report</string>
+    <string name="experimental_workers">Experimental Web Serial in workers (restart app to apply)</string>
+    <string name="copy_report">Copy report</string>
+    <string name="report_copied">USB report copied</string>
 </resources>

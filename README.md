@@ -4,10 +4,9 @@
 [![release](https://img.shields.io/github/v/release/SchoepsLabs/webserial-android)](https://github.com/SchoepsLabs/webserial-android/releases/latest)
 [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-**Every FPV tool you use, in your pocket — and they work at the field with no
-signal.**
+**Web Serial and WebUSB for Android** connects trusted web apps to USB hardware from your phone. Use it at the field with FPV flight controllers, or help test serial consoles, Arduino, ESP32 and amateur radio tools at your workbench.
 
-Web Serial and WebUSB for Android: one USB bridge for every hardware web app.
+[Stable download](../../releases/latest) · [Try 1.9 beta](../../releases/tag/v1.9-beta.1) · [Device compatibility and test reports](docs/compatibility.md)
 
 The Android **WebView** has neither **Web Serial** nor **WebUSB**. This is a
 browser that implements both on top of the Android USB Host API and hands them
@@ -118,14 +117,15 @@ shasum -a 256 -c <apk>.sha256
 ```
 
 The stronger check is the signing key, because it does not change from one
-version to the next. Every release so far is signed with this certificate:
+version to the next. Stable releases use this certificate:
 
 ```
 SHA-256  98:BA:F6:B1:AF:BB:09:69:CA:EB:48:8E:D5:E5:B1:32:7E:7F:7B:8E:52:4C:85:33:04:77:F2:23:D0:46:D1:47
 ```
 
-`apksigner verify --print-certs -v <apk>` prints it. An APK claiming to be this
-app but signed with anything else did not come from here — do not install it.
+The separate **WebSerial USB Beta** package (`com.trustedconfigurator.browser.beta`) uses its own certificate with SHA-256 `f7382bc8656759ec18ce4c26184c887beb5d3765217bd831cc3d07a8cd3e59e9`.
+
+Use `apksigner verify --print-certs -v <apk>` to check the certificate for your chosen package.
 Android enforces the same rule: an update signed with a different key cannot
 install over an existing one. Signature scheme v3 does allow the key to be
 rotated later without orphaning existing installs; if that ever happens it will
@@ -196,6 +196,8 @@ See Status.
 
 ## Status
 
+See the [1.9 beta test matrix](docs/compatibility.md) for current testing. The results below are from earlier builds.
+
 Verified against real hardware (Pixel 8 Pro, Android 16, Betaflight STM32F411):
 
 - Betaflight connects, streams live telemetry, and reads firmware info over MSP
@@ -225,6 +227,8 @@ the wrong register format entirely, and the FTDI one had two sub-divisor cases
 swapped and put the carry bit in the wrong field.
 
 ## Build
+
+For the test channel, run `./gradlew testBetaUnitTest assembleBeta lintBeta`. This builds an unsigned beta APK. Official test builds use a separate signing key.
 
 ```bash
 ./gradlew assembleDebug          # app/build/outputs/apk/debug/

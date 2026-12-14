@@ -24,6 +24,9 @@ class BridgeInstaller(
     private val bridge: ConfiguratorBridge,
 ) {
 
+    // Snapshot once per WebView. Never invalidate a live reply proxy for a preference change.
+    private val workers = context.getSharedPreferences("experiments", Context.MODE_PRIVATE)
+        .getBoolean("workers", false)
     private var scriptHandler: ScriptHandler? = null
     private var listenerInstalled = false
 
@@ -92,7 +95,9 @@ class BridgeInstaller(
     }
 
     private fun polyfillSource(): String =
-        context.assets.open(POLYFILL_ASSET).bufferedReader().use { it.readText() }
+        context.assets.open(POLYFILL_ASSET).bufferedReader().use { it.readText() } +
+            if (workers) "\n" + context.assets.open("bridge/worker-serial.js").bufferedReader().use { it.readText() }
+            else ""
 
     private companion object {
         const val POLYFILL_ASSET = "bridge/polyfill.js"

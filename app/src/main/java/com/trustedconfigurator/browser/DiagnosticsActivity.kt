@@ -1,6 +1,16 @@
 package com.trustedconfigurator.browser
 
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.trustedconfigurator.browser.drivers.SerialDriverFactory
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
@@ -43,6 +53,30 @@ class DiagnosticsActivity : AppCompatActivity() {
         grants = GrantStore(SharedPreferencesGrantPersistence(this))
         policy = SitePolicy(SharedPreferencesSitePersistence(this))
 
+        val prefs = getSharedPreferences("experiments", MODE_PRIVATE)
+        binding.workers.isChecked = prefs.getBoolean("workers", false)
+        binding.workers.setOnCheckedChangeListener { _, enabled ->
+            prefs.edit().putBoolean("workers", enabled).apply()
+        }
+        binding.checkConnection.setOnClickListener {
+            lifecycleScope.launch {
+                binding.checkConnection.isEnabled = false
+                val report = withContext(Dispatchers.IO) {
+                    runCatching { checkUsb() }.getOrDefault("USB check failed. Reconnect the adapter and try again.")
+                }
+                binding.checkConnection.isEnabled = true
+                if (isFinishing || isDestroyed) return@launch
+                AlertDialog.Builder(this@DiagnosticsActivity)
+                    .setTitle(R.string.diagnostics_title)
+                    .setMessage(report)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.copy_report) { _, _ ->
+                        getSystemService(ClipboardManager::class.java)
+                            .setPrimaryClip(ClipData.newPlainText("USB report", report))
+                        Toast.makeText(this@DiagnosticsActivity, R.string.report_copied, Toast.LENGTH_SHORT).show()
+                    }.show()
+            }
+        }
         binding.buttonRefresh.setOnClickListener { render() }
         binding.buttonClearLog.setOnClickListener {
             TransferLog.clear()
@@ -74,6 +108,28 @@ class DiagnosticsActivity : AppCompatActivity() {
         renderDevices()
         renderGrants()
         renderLog()
+    }
+
+    // Only report allowlisted fields. No serial numbers, paths, URLs, logs or payloads.
+    private fun checkUsb(): String = buildString {
+        appendLine("WebSerial USB ${BuildConfig.VERSION_NAME} / Android ${Build.VERSION.RELEASE}")
+        val manager = getSystemService(UsbManager::class.java)
+        val devices = manager.deviceList.values
+        if (devices.isEmpty()) appendLine("No USB device detected. Check the OTG adapter and data cable.")
+        for (device in devices) {
+            appendLine("%04X:%04X".format(device.vendorId, device.productId))
+            if (DeviceCapabilities.isSerial(device)) appendLine("Driver: " + SerialDriverFactory.driverNameFor(device))
+            if (!manager.hasPermission(device)) {
+                appendLine("No permission. Select the device in your web app first.")
+                continue
+            }
+            val ok = runCatching {
+                val connection = manager.openDevice(device) ?: return@runCatching false
+                try { connection.rawDescriptors.isNotEmpty() } finally { connection.close() }
+            }.getOrDefault(false)
+            appendLine(if (ok) "USB descriptors readable" else "USB open or descriptor read failed")
+        }
+        append("Checks USB access only. No serial commands sent.")
     }
 
     private fun renderDevices() {
@@ -161,6 +217,6 @@ class DiagnosticsActivity : AppCompatActivity() {
             "${record.formattedTime()}  ${record.kind}$bytes\n  ${record.device} · ${record.origin}\n  ${record.detail}"
         }
         binding.listLog.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, lines)
-        binding.textLogCount.text = getString(R.string.log_count, records.size)
+        binding.textLogCount.text = resources.getQuantityString(R.plurals.log_count, records.size, records.size)
     }
 }

@@ -46,7 +46,7 @@ class SitesActivity : AppCompatActivity() {
             settings.lastPrewarm = 0L
             val origins = policy.sites().map { it.origin }
             OfflinePrewarm(this, settings).run(origins) { cached ->
-                Snackbar.make(binding.root, getString(R.string.offline_done, cached), Snackbar.LENGTH_LONG).show()
+                Snackbar.make(binding.root, resources.getQuantityString(R.plurals.offline_done, cached, cached), Snackbar.LENGTH_LONG).show()
             }
             Snackbar.make(binding.root, R.string.offline_on, Snackbar.LENGTH_SHORT).show()
         }

@@ -351,3 +351,46 @@ test("releaseLock alone keeps buffered bytes and close during cancellation stays
     assert.equal((await pending).done, true);
     assert.equal(port.readable, null);
 });
+
+test("bytes arriving after cancel and before the next reader stay in order", async () => {
+    const h = serialHarness();
+    const [p] = await h.navigator.serial.getPorts();
+    await p.open({});
+    await p.readable.getReader().cancel();
+    const send = text => h.emit({event:"serial.data",handle:"serial_1",data:btoa(text)});
+    send("A");
+    const reader = p.readable.getReader();
+    send("B");
+    assert.deepEqual([...(await reader.read()).value], [65]);
+    assert.deepEqual([...(await reader.read()).value], [66]);
+    await p.close();
+});
+
+test("native errors reject pending reads and old events cannot poison a reopened port", async () => {
+    const h = serialHarness();
+    const [p] = await h.navigator.serial.getPorts();
+    await p.open({});
+    const session = h.lastCall("serial.open").args.session;
+    const failure = {event:"serial.error",handle:"serial_1",session};
+    const pending = p.readable.getReader().read();
+    const oldWriter = p.writable.getWriter();
+    h.emit(failure);
+    await assert.rejects(pending, {name:"NetworkError"});
+    assert.equal(p.readable, null);
+    await p.open({});
+    h.emit(failure);
+    h.emit({event:"serial.data",handle:"serial_1",session,data:btoa("X")});
+    await assert.rejects(oldWriter.write(new Uint8Array([1])), {name:"InvalidStateError"});
+    h.emit({event:"serial.data",handle:"serial_1",session:session+1,data:btoa("Y")});
+    assert.deepEqual([...(await p.readable.getReader().read()).value], [89]);
+    await p.close();
+});
+
+test("an early native read failure rejects open and releases the port", async () => {
+    const h = serialHarness();
+    const [p] = await h.navigator.serial.getPorts();
+    h.on("serial.open", ({session, handle}) => h.emit({event:"serial.error",session,handle}));
+    await assert.rejects(p.open({}), {name:"NetworkError"});
+    assert.equal(p.readable, null);
+    assert.equal(p.writable, null);
+});

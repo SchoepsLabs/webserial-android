@@ -20,8 +20,8 @@ android {
         applicationId = "com.trustedconfigurator.browser"
         minSdk = 24
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.8"
+        versionCode = 10
+        versionName = "1.9"
     }
 
     signingConfigs {
@@ -49,6 +49,14 @@ android {
             // were called the same thing — two identical icons with no way
             // to tell which is which.
             resValue("string", "app_name", "WebSerial USB (debug)")
+        }
+        create("beta") {
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta.1"
+            isDebuggable = false
+            isMinifyEnabled = false
+            resValue("string", "app_name", "WebSerial USB Beta")
+            matchingFallbacks += listOf("release")
         }
         release {
             // "USB" rather than "Browser": the launcher searches the label, and USB is
@@ -89,7 +97,7 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.appcompat:appcompat:1.7.1")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
     implementation("com.google.android.material:material:1.12.0")

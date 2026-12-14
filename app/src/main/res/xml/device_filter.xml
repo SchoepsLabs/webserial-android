@@ -36,4 +36,5 @@
     <usb-device vendor-id="11914" product-id="15" />    <!-- RP2040 bootloader -->
     <usb-device vendor-id="14743" product-id="57105" /> <!-- X32 DFU -->
 
+    <usb-device vendor-id="1659" product-id="8963" /> <!-- PL2303 -->
 </resources>

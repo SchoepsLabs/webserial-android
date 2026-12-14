@@ -383,7 +383,7 @@ class MainActivity : AppCompatActivity(), DevicePicker, FilePicker {
                     settings.lastPrewarm = 0L
                     toast(getString(R.string.offline_on))
                     OfflinePrewarm(this, settings).run(policy.sites().filter { it.builtIn }.map { it.origin }) { cached ->
-                        toast(getString(R.string.offline_done, cached))
+                        toast(resources.getQuantityString(R.plurals.offline_done, cached, cached))
                     }
                 } else {
                     toast(getString(R.string.offline_off))

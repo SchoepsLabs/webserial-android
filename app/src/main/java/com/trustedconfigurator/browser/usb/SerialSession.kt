@@ -26,7 +26,7 @@ class SerialSession(
     val supportsControlSignals: Boolean get() = driver.supportsControlSignals
     fun claimedInterfaces(): List<Int> = driver.claimedInterfaces()
 
-    fun open(baudRate: Int, dataBits: Int, stopBits: Int, parity: String, onData: (ByteArray) -> Unit) {
+    fun open(baudRate: Int, dataBits: Int, stopBits: Int, parity: String, onError: () -> Unit, onData: (ByteArray) -> Unit) {
         driver.open()
         driver.setParameters(baudRate, dataBits, stopBits, parity)
         // Betaflight's MSP handshake needs DTR asserted on boards that gate their
@@ -34,7 +34,7 @@ class SerialSession(
         runCatching { driver.setControlSignals(dataTerminalReady = true, requestToSend = true, breakSignal = null) }
 
         running.set(true)
-        readerThread = Thread({ readLoop(onData) }, "serial-reader-$handle").apply {
+        readerThread = Thread({ readLoop(onData, onError) }, "serial-reader-$handle").apply {
             isDaemon = true
             start()
         }
@@ -47,7 +47,7 @@ class SerialSession(
         )
     }
 
-    private fun readLoop(onData: (ByteArray) -> Unit) {
+    private fun readLoop(onData: (ByteArray) -> Unit, onError: () -> Unit) {
         val buffer = ByteArray(READ_BUFFER_BYTES)
         while (running.get()) {
             val count = try {
@@ -60,6 +60,7 @@ class SerialSession(
                         device.productName ?: device.deviceName,
                         "Read failed: ${e.message}",
                     )
+                    onError()
                 }
                 break
             }
@@ -103,7 +104,7 @@ class SerialSession(
 
     fun close() {
         running.set(false)
-        readerThread?.let { thread ->
+        readerThread?.takeUnless { it == Thread.currentThread() }?.let { thread ->
             thread.interrupt()
             // Bounded: the reader can be parked in a bulkTransfer for up to
             // READ_TIMEOUT_MS, and close() must not block the bridge thread.

@@ -9,6 +9,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateCheckerTest {
+    @Test fun stableSupersedesBetaOfSameVersion() {
+        val json = """{"tag_name":"v1.9"}"""
+        assertEquals("1.9", UpdateChecker.parseRelease(json, "1.9-beta.1")!!.versionName)
+        assertNull(UpdateChecker.parseRelease(json, "1.9"))
+        assertNull(UpdateChecker.parseRelease(json, "2.0-beta.1"))
+    }
+
 
     @Test
     fun `a higher version is newer`() {

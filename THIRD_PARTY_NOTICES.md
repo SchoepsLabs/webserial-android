@@ -4,9 +4,19 @@ This product includes work derived from the following open-source projects.
 
 ---
 
+## WebSerial USB community contributions
+
+- [b4r7](https://github.com/b4r7/webserial-android/commit/9fab6546ba82a053c00a58c1af73de861d5b50ec) contributed the queued USB read implementation.
+- [Scarbrough1969](https://github.com/Scarbrough1969/webserial-android/commit/daa1218fd9bb0a3ccc858b88aa78394b06bf89e4) wrote the experimental dedicated worker relay, adapted here with the app's MIT license.
+
 ## usb-serial-for-android
 
 <https://github.com/mik3y/usb-serial-for-android>
+
+PL2303 support includes the Prolific driver and its dependencies from
+[usb-serial-for-android v3.9.0](https://github.com/mik3y/usb-serial-for-android/tree/v3.9.0).
+The debug-only test baud override was removed. The app uses its own queued reads.
+The Prolific port is by Felix Haedicke, based on work by Emmanuel Blot.
 
 The CH340/CH341 register sequence and baud-rate encoding
 (`app/src/main/java/com/trustedconfigurator/browser/drivers/Ch34xDriver.kt`,

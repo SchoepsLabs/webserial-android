@@ -99,7 +99,9 @@ object UpdateChecker {
                 return null
             }
             val tag = release.optString("tag_name").takeIf { it.isNotBlank() } ?: return null
-            if (compareVersions(tag, currentVersion) <= 0) return null
+            val replacesBeta = "-beta." in currentVersion &&
+                tag.removePrefix("v") == currentVersion.substringBefore("-beta.")
+            if (!replacesBeta && compareVersions(tag, currentVersion) <= 0) return null
 
             AvailableUpdate(
                 versionName = tag.removePrefix("v"),

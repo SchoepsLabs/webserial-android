@@ -22,6 +22,7 @@ object DeviceCapabilities {
 
     /** True when the device can back a Web Serial port. */
     fun isSerial(device: UsbDevice): Boolean {
+        if (com.trustedconfigurator.browser.drivers.SerialDriverFactory.isProlific(device.vendorId, device.productId)) return true
         if (device.vendorId in intArrayOf(VID_FTDI, VID_SILABS, VID_WCH)) return true
         for (i in 0 until device.interfaceCount) {
             when (device.getInterface(i).interfaceClass) {
